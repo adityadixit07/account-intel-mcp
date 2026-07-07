@@ -90,6 +90,9 @@ curl -s http://localhost:3000/mcp -H "Authorization: Bearer $TOKEN" \
 
 ## Use it from an MCP client
 
+> Full example configs for Claude Desktop, Cursor, VS Code, the custom CLI, and direct
+> SDK usage are in **[docs/CLIENT-CONFIG.md](./docs/CLIENT-CONFIG.md)**.
+
 ### Claude Desktop / Cursor (via `mcp-remote`)
 
 `mcp-remote` bridges stdio ↔ your HTTP server and drives the full OAuth + PKCE flow
