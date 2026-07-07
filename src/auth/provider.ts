@@ -128,14 +128,11 @@ export const authProvider: OAuthServerProvider = {
     deny.searchParams.set("error", "access_denied");
     if (params.state) deny.searchParams.set("state", params.state);
 
-    logger.info({ clientId: client.client_id, scopes }, "authorization code issued");
+    logger.info({ clientId: client.client_id, scopes }, "authorization consent requested");
 
-    // Tests skip the UI for a scriptable redirect; the running server renders a
-    // real consent screen so the OAuth 2.1 + PKCE flow is visible to the user.
-    if (config.skipConsent) {
-      res.redirect(approve.toString());
-      return;
-    }
+    // Always render a real consent screen: the user explicitly approves the
+    // requested scopes before any code is used. (Machine clients that can't show
+    // a UI use the client_credentials grant instead — no interactive consent.)
     res.setHeader("Content-Type", "text/html");
     res.send(consentPage(client, scopes, approve.toString(), deny.toString()));
   },

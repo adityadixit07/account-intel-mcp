@@ -19,6 +19,17 @@ afterAll(() => server?.close());
 
 const base64url = (b: Buffer) => b.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
+/** Fetch the /authorize consent page and pull the "Authorize" link (carries the code), like a browser user clicking Approve. */
+async function authorizeViaConsent(authUrl: URL): Promise<URL> {
+  const res = await fetch(authUrl);
+  expect(res.status).toBe(200);
+  expect(res.headers.get("content-type")).toContain("text/html");
+  const html = await res.text();
+  const match = html.match(/href="([^"]*\bcode=[^"]*)"/);
+  if (!match) throw new Error("consent page did not contain an approve link");
+  return new URL(match[1]!.replace(/&amp;/g, "&"));
+}
+
 async function clientCredentialsToken(scope: string): Promise<string> {
   const res = await fetch(`${BASE}/token`, {
     method: "POST",
@@ -87,7 +98,7 @@ describe("OAuth 2.1 Authorization Code + PKCE", () => {
     const challenge = base64url(createHash("sha256").update(verifier).digest());
     const redirectUri = "http://127.0.0.1:8787/callback";
 
-    // 1) Authorization request -> 302 redirect carrying the code.
+    // 1) Authorization request -> consent page whose Approve link carries the code.
     const authUrl = new URL(`${BASE}/authorize`);
     authUrl.search = new URLSearchParams({
       response_type: "code",
@@ -99,12 +110,10 @@ describe("OAuth 2.1 Authorization Code + PKCE", () => {
       state: "xyz",
     }).toString();
 
-    const authRes = await fetch(authUrl, { redirect: "manual" });
-    expect([301, 302, 303].includes(authRes.status)).toBe(true);
-    const location = authRes.headers.get("location")!;
-    const code = new URL(location).searchParams.get("code")!;
+    const approveUrl = await authorizeViaConsent(authUrl);
+    const code = approveUrl.searchParams.get("code")!;
     expect(code).toBeTruthy();
-    expect(new URL(location).searchParams.get("state")).toBe("xyz");
+    expect(approveUrl.searchParams.get("state")).toBe("xyz");
 
     // 2) Exchange the code (with the PKCE verifier) for an access token.
     const tokenRes = await fetch(`${BASE}/token`, {
@@ -138,7 +147,7 @@ describe("OAuth 2.1 Authorization Code + PKCE", () => {
       code_challenge_method: "S256",
       scope: "mcp:read",
     }).toString();
-    const code2 = new URL((await fetch(authUrl2, { redirect: "manual" })).headers.get("location")!).searchParams.get("code")!;
+    const code2 = (await authorizeViaConsent(authUrl2)).searchParams.get("code")!;
     const badRes = await fetch(`${BASE}/token`, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
