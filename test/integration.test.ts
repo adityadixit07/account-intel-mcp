@@ -12,7 +12,7 @@ let server: Server;
 
 beforeAll(async () => {
   await new Promise<void>((resolve) => {
-    server = createApp().listen(PORT, resolve);
+    server = createApp().listen(PORT, () => resolve());
   });
 });
 afterAll(() => server?.close());

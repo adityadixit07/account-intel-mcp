@@ -23,6 +23,11 @@ const EnvSchema = z.object({
   LOG_LEVEL: z
     .enum(["fatal", "error", "warn", "info", "debug", "trace"])
     .default("info"),
+
+  // When "true", the authorization endpoint auto-approves (no consent screen).
+  // Used by the test suite for a scriptable redirect; the running server shows
+  // a real consent page so the OAuth flow is visible/demoable.
+  SKIP_CONSENT: z.enum(["true", "false"]).default("false"),
 });
 
 const parsed = EnvSchema.safeParse(process.env);
@@ -62,6 +67,7 @@ export const config = {
   dbFile: env.DB_FILE,
   rateLimit: { windowMs: env.RATE_LIMIT_WINDOW_MS, max: env.RATE_LIMIT_MAX },
   logLevel: env.LOG_LEVEL,
+  skipConsent: env.SKIP_CONSENT === "true",
 };
 
 export type Config = typeof config;

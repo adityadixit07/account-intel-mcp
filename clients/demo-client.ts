@@ -52,8 +52,8 @@ async function connect(token: string): Promise<Client> {
   return client;
 }
 
-function structured<T = Record<string, unknown>>(result: { structuredContent?: unknown }): T {
-  return result.structuredContent as T;
+function structured<T = Record<string, unknown>>(result: { structuredContent?: unknown } | unknown): T {
+  return (result as { structuredContent?: unknown }).structuredContent as T;
 }
 
 async function main() {
